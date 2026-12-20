@@ -128,6 +128,7 @@ public class EncodingHelperDoviTests
     [InlineData(VideoRangeType.DOVIWithHDR10Plus, null, null)]
     [InlineData(VideoRangeType.DOVIWithHDR10Plus, "HDR10", null)]
     [InlineData(VideoRangeType.DOVIWithHDR10Plus, "DOVI", "remove_hdr10plus")]
+    [InlineData(VideoRangeType.DOVIWithHDR10Plus, "DOVI,DOVIWithHDR10Plus", null)]
     [InlineData(VideoRangeType.DOVIWithHDR10, "HDR10", null)]
     [InlineData(VideoRangeType.DOVIWithHDR10, "DOVI", null)]
     [InlineData(VideoRangeType.HDR10Plus, "HDR10", null)]

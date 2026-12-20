@@ -555,7 +555,7 @@ public class DynamicHlsHelper
             {
                 VideoRangeType.DOVIWithHDR10 => "db1p",
                 VideoRangeType.DOVIWithHLG => "db4h",
-                VideoRangeType.DOVIWithHDR10Plus => "db1p", // The HDR10+ metadata would be removed if Dovi metadata is not removed
+                VideoRangeType.DOVIWithHDR10Plus => "db1p", // Same label as DOVIWithHDR10: db1p names the HDR10 base layer, and HDR10+ metadata is not part of the label
                 _ => string.Empty // Don't label Dovi with EL and SDR due to compatibility issues, ignore invalid configurations
             };
 
