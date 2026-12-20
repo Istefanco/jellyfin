@@ -115,6 +115,60 @@ public class EncodingHelperDoviTests
         Assert.Equal("-bsf:v hevc_mp4toannexb", helper.GetBitStreamArgs(state, MediaStreamType.Video));
     }
 
+    [Theory]
+    [InlineData(VideoRangeType.DOVIWithEL, null, null)]
+    [InlineData(VideoRangeType.DOVIWithEL, "HDR10", "remove_dovi")]
+    [InlineData(VideoRangeType.DOVIWithEL, "HDR10,DOVIWithEL", null)]
+    [InlineData(VideoRangeType.DOVIWithEL, "DOVI", null)]
+    [InlineData(VideoRangeType.DOVIWithELHDR10Plus, null, null)]
+    [InlineData(VideoRangeType.DOVIWithELHDR10Plus, "HDR10", "remove_dovi")]
+    [InlineData(VideoRangeType.DOVIWithELHDR10Plus, "DOVI", "remove_dovi")]
+    [InlineData(VideoRangeType.DOVIWithELHDR10Plus, "DOVIWithEL", "remove_hdr10plus")]
+    [InlineData(VideoRangeType.DOVIWithELHDR10Plus, "DOVIWithEL,DOVIWithELHDR10Plus", "remove_dovi")]
+    [InlineData(VideoRangeType.DOVIWithHDR10Plus, null, null)]
+    [InlineData(VideoRangeType.DOVIWithHDR10Plus, "HDR10", null)]
+    [InlineData(VideoRangeType.DOVIWithHDR10Plus, "DOVI", "remove_hdr10plus")]
+    [InlineData(VideoRangeType.DOVIWithHDR10, "HDR10", null)]
+    [InlineData(VideoRangeType.DOVIWithHDR10, "DOVI", null)]
+    [InlineData(VideoRangeType.HDR10Plus, "HDR10", null)]
+    [InlineData(VideoRangeType.HDR10Plus, "DOVI", null)]
+    public void GetBitStreamArgs_DynamicHdrMetadata_RemovesByClientRangeTypes(VideoRangeType rangeType, string? requestedRanges, string? removal)
+    {
+        var state = CreateHdrState(rangeType);
+        state.BaseRequest.VideoRangeType = requestedRanges;
+        var helper = CreateHelper(true);
+
+        Assert.Equal(rangeType, state.VideoStream.VideoRangeType);
+        Assert.Equal(
+            removal is null ? "-bsf:v hevc_mp4toannexb" : $"-bsf:v hevc_mp4toannexb,hevc_metadata={removal}=1",
+            helper.GetBitStreamArgs(state, MediaStreamType.Video));
+        Assert.Equal(removal == "remove_dovi", helper.IsDoviRemoved(state));
+        Assert.Equal(removal == "remove_hdr10plus", helper.IsHdr10PlusRemoved(state));
+    }
+
+    private static EncodingJobInfo CreateHdrState(VideoRangeType rangeType)
+    {
+        var state = CreateState("hevc", "smpte2084");
+        var stream = state.VideoStream;
+        stream.ColorSpace = "bt2020nc";
+        stream.ColorPrimaries = "bt2020";
+        stream.Hdr10PlusPresentFlag = rangeType is VideoRangeType.HDR10Plus or VideoRangeType.DOVIWithHDR10Plus or VideoRangeType.DOVIWithELHDR10Plus;
+
+        // CreateState gives Profile 7, which covers the EL types
+        if (rangeType is VideoRangeType.HDR10Plus)
+        {
+            stream.DvProfile = null;
+            stream.RpuPresentFlag = 0;
+        }
+        else if (rangeType is VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithHDR10Plus)
+        {
+            stream.DvProfile = 8;
+            stream.DvBlSignalCompatibilityId = 1;
+        }
+
+        return state;
+    }
+
     private static EncodingJobInfo CreateState(string codec, string? transfer)
     {
         var stream = new MediaStream
